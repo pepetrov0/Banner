@@ -4,7 +4,7 @@
 
 **Advertise your raid to chat channels.**
 
-![Version](https://img.shields.io/badge/version-1.3.2-blue)
+![Version](https://img.shields.io/badge/version-1.3.3-blue)
 ![Game](https://img.shields.io/badge/WoW_WotLK-3.3.5a-8a2be2)
 ![Lua](https://img.shields.io/badge/Lua-5.1-2C2D72?logo=lua&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-3fb950)
@@ -67,20 +67,19 @@ Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrat
 A short selection fits on one line:
 
 ```
-LFM ICC25H 8/12 fresh - Need: Prot Warr, Holy Pally, BM Hunter - GS 5500+ - Reserves: Frag, Frost - \w Ashvane
+LFM ICC25H 8/12 fresh - Need: Prot Warr, Holy Pally, BM Hunter - GS 5500+ - Reserves: Frag, Frost
 ```
 
 With more specs and reserves, the message wraps onto extra lines at item boundaries:
 
 ```
-LFM ICC25H 8/12 fresh - Need: Prot Warr, Holy Pally, Prot Pally, BM Hunter, MM Hunter, Disc Priest, Blood DK, Ele Shaman, Arcane Mage, Fire Mage, Aff Lock, Destro Lock, Balance Druid, Resto Druid - GS 5500+ - Reserves: Frag, Frost
-Blackice - \w Ashvane
+LFM ICC25H 8/12 fresh - Need: Prot Warr, Holy Pally, Prot Pally, BM Hunter, MM Hunter, Disc Priest, Blood DK, Ele Shaman, Arcane Mage, Fire Mage, Aff Lock, Destro Lock, Balance Druid, Resto Druid - GS 5500+ - Reserves: Frag, Frost, Blackice, Ashvane
+Thornby
 ```
 
 A few things to know about the output:
 
 - Fully selected classes collapse to `Any Warrior`, and everything selected to a single `All classes/specs`.
-- The trailing `\w <name>` contact line (whisper shorthand) is always appended with your character name.
 
 > [!NOTE]
 > Chat messages are limited to 255 bytes. Banner packs the content into lines of at most 250 bytes and never splits a single item across lines, so nothing gets garbled mid-word.
