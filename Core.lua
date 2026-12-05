@@ -29,7 +29,6 @@ local DEFAULTS = {
     chat        = {},     -- [chat type] = true, for SAY / YELL
     skin        = true,   -- apply the ElvUI skin when ElvUI is loaded
     minGS       = 0,
-    stopAt      = 0,      -- stop broadcasting when group reaches this size (0 = off)
     reserves    = "",
     note        = "",
     interval    = 60,
@@ -223,21 +222,8 @@ function B:GetTargets()
 end
 
 ------------------------------------------------------------------------
--- Group size / broadcasting
+-- Broadcasting
 ------------------------------------------------------------------------
-function B:GroupSize()
-    local raid = GetNumRaidMembers()
-    if raid and raid > 0 then return raid end
-    local party = GetNumPartyMembers()
-    if party and party > 0 then return party + 1 end
-    return 1
-end
-
-function B:IsFull()
-    local stopAt = tonumber(self.db.stopAt) or 0
-    return stopAt > 0 and self:GroupSize() >= stopAt
-end
-
 -- manual = true: send one round now without touching the schedule
 function B:Broadcast(manual)
     local now = GetTime()
@@ -245,11 +231,6 @@ function B:Broadcast(manual)
     if not manual then
         self.nextSend = now + math.max(MIN_INTERVAL, tonumber(self.db.interval) or 60)
         if #self.queue > 0 then return end -- previous round still sending
-        if self:IsFull() then
-            self:Print("Group is full - broadcasting stopped.")
-            self:Stop()
-            return
-        end
     end
 
     local targets = self:GetTargets()
@@ -296,8 +277,6 @@ end
 ------------------------------------------------------------------------
 local driver = CreateFrame("Frame")
 driver:RegisterEvent("ADDON_LOADED")
-driver:RegisterEvent("RAID_ROSTER_UPDATE")
-driver:RegisterEvent("PARTY_MEMBERS_CHANGED")
 
 driver:SetScript("OnEvent", function(self, event, arg1)
     if event == "ADDON_LOADED" and arg1 == "Banner" then
@@ -306,11 +285,6 @@ driver:SetScript("OnEvent", function(self, event, arg1)
         B.db = BannerDB
         B:NormalizeInstances()
         LogLoad("Type /banner to configure.")
-    elseif event == "RAID_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" then
-        if B.running and B:IsFull() then
-            B:Print("Group is full - broadcasting stopped.")
-            B:Stop()
-        end
     end
 end)
 

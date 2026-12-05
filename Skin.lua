@@ -48,7 +48,7 @@ function B:SkinUI()
     for _, btn in ipairs({ self.startBtn, self.onceBtn, self.specBtn, self.chanBtn }) do
         Skin("HandleButton", btn)
     end
-    for _, box in ipairs({ self.textBox, self.gsBox, self.stopBox, self.resBox, self.noteBox }) do
+    for _, box in ipairs({ self.textBox, self.gsBox, self.resBox, self.noteBox }) do
         Skin("HandleEditBox", box)
     end
     for _, dd in ipairs({ self.ddInst }) do

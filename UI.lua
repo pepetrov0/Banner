@@ -269,13 +269,9 @@ function B:CreateUI()
     MakeLabel(body, "Channels", 22, -207 - r(16))
     self.chanBtn = MakeButton(91, -202 - r(16), 232 + w, 22, function() B:ToggleChannelPanel() end)
 
-    MakeLabel(body, "Stop at", 22, -232 - r(19))
-    self.stopBox = Bind(MakeEdit(body, 96, -228 - r(19), 40, true), "stopAt", true)
-    MakeLabel(body, "players (0 = never)", 144, -233 - r(19), "GameFontHighlightSmall")
-
     local sName = "BannerIntervalSlider"
     local s = CreateFrame("Slider", sName, body, "OptionsSliderTemplate")
-    s:SetPoint("TOPLEFT", body, "TOPLEFT", 26, -264 - r(24))
+    s:SetPoint("TOPLEFT", body, "TOPLEFT", 26, -238 - r(19))
     s:SetWidth(292 + w)
     s:SetMinMaxValues(10, 300)
     s:SetValueStep(10)
@@ -290,14 +286,14 @@ function B:CreateUI()
     self.slider = s
 
     -- Result ------------------------------------------------------------------
-    MakeLabel(body, "Message", 22, -300 - r(28))
-    self.onceBtn = MakeButton(233 + w, -294 - r(28), 90, 22, function() B:Broadcast(true) end)
+    MakeLabel(body, "Message", 22, -274 - r(23))
+    self.onceBtn = MakeButton(233 + w, -268 - r(23), 90, 22, function() B:Broadcast(true) end)
     self.onceBtn:SetText("Send once")
 
     local pv = CreateFrame("Frame", nil, body)
-    pv:SetPoint("TOPLEFT", body, "TOPLEFT", 20, -318 - r(28))
+    pv:SetPoint("TOPLEFT", body, "TOPLEFT", 20, -292 - r(23))
     pv:SetWidth(303 + w)
-    pv:SetHeight(74)
+    pv:SetHeight(100 + r(5))
     pv:SetBackdrop({
         bgFile   = "Interface\\Tooltips\\UI-Tooltip-Background",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -373,7 +369,6 @@ function B:RefreshUI()
 
     self.refreshing = true
     self.gsBox:SetText(tostring(db.minGS or 0))
-    self.stopBox:SetText(tostring(db.stopAt or 0))
     self.resBox:SetText(db.reserves or "")
     self.noteBox:SetText(db.note or "")
     self.textBox:SetText(db.instanceText or "")

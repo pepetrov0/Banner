@@ -11,7 +11,7 @@
 
 </div>
 
-Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrath of the Lich King 3.3.5a**. Configure your raid once — instance, specs you need, minimum GearScore, reserves — and Banner posts a tidy, length-aware message to your chat channels on a fixed interval, then stops by itself once your group is full.
+Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrath of the Lich King 3.3.5a**. Configure your raid once — instance, specs you need, minimum GearScore, reserves — and Banner posts a tidy, length-aware message to your chat channels on a fixed interval.
 
 ## Features
 
@@ -21,7 +21,6 @@ Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrat
 - **Any target** — broadcast to every joined chat channel, plus Say and Yell
 - **GearScore filter** — advertise a minimum GS with one field
 - **Reserves** — a comma-separated list; pasted `[Name]` links are cleaned up for you
-- **Auto-stop** — broadcasting ends the moment your group reaches a chosen size
 - **Throttled queue** — messages are sent one at a time with a short delay to stay under server limits
 - **Live preview** — see exactly what will be posted, before you post it
 - **ElvUI skin** — optionally blends into your ElvUI theme
@@ -56,7 +55,6 @@ Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrat
 | **Specs** | Side panel with one row per class and one checkbox per spec. Ticking a class selects all of its specs; quick buttons for All / None / Tanks / Healers / Melee / Ranged. |
 | **Channels** | Side panel listing every channel you've joined, plus Say and Yell. Channels you've since left stay remembered, greyed out. |
 | **Min GS** | Adds a `GS 5500+` section to the message. |
-| **Stop at** | Stop broadcasting when your group reaches this many players (`0` = never). |
 | **Reserves** | Comma-separated names — a long list wraps onto the next message line. |
 | **Note** | Free-form text appended at the end. |
 | **Interval** | Slider, 10–300 seconds between rounds (default 60). |
@@ -100,7 +98,6 @@ A few things to know about the output:
 - One **round** posts the same message to every selected target.
 - Individual chat messages are queued and sent **1.5 seconds apart** so the server doesn't throttle them.
 - Rounds repeat on your chosen interval — never faster than every 10 seconds.
-- The **Stop at** threshold is checked on live roster updates; once your group is full, Banner stops by itself and tells you.
 - If none of the selected channels are joined, you get a hint (`/join LookingForGroup`) and broadcasting stops.
 
 ## ElvUI skin
