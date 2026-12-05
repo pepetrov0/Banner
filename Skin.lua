@@ -39,9 +39,9 @@ function B:SkinUI()
         w.body:SetPoint("TOPLEFT", w, "TOPLEFT", 0, 26)
         w.title:SetFontObject(GameFontNormal)
         w.title:ClearAllPoints()
-        w.title:SetPoint("TOP", w, "TOP", 0, -10)
+        w.title:SetPoint("TOP", w, "TOP", 0, -5)
         w.close:ClearAllPoints()
-        w.close:SetPoint("TOPRIGHT", w, "TOPRIGHT", -5, -5)
+        w.close:SetPoint("TOPRIGHT", w, "TOPRIGHT", 3, 4)
         Skin("HandleCloseButton", w.close)
     end
 
