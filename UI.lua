@@ -108,121 +108,175 @@ local function MakeEdit(parent, x, y, w, numeric)
 end
 
 ------------------------------------------------------------------------
--- Window
+-- Vanilla window shell (the art used by the Character / Skills windows)
+------------------------------------------------------------------------
+local WIN_W, WIN_H = 338, 425
+-- ElvUI has no frame art to fit inside and uses a wider font, so it gets more room
+local ROOMY_W, ROOMY_H = 30, 30
+local DOC = "Interface\\PaperDollInfoFrame\\"
+
+B.windows = {}
+
+-- The frame covers only the visible window; the 384x512 art overhangs it, so
+-- the ElvUI skin can template the frame itself. Widgets go on f.body.
+function B:MakeWindow(name, parent, titleText, icon, bottom)
+    local f = CreateFrame("Frame", name, parent)
+    self.roomy = self:GetSkinModule() ~= nil
+    self.extraW = self.roomy and ROOMY_W or 0
+    self.extraH = self.roomy and ROOMY_H or 0
+    local width, height = WIN_W + self.extraW, WIN_H + self.extraH
+    f:SetWidth(width)
+    f:SetHeight(height)
+    f:EnableMouse(true)
+
+    f.portrait = f:CreateTexture(nil, "BACKGROUND")
+    f.portrait:SetWidth(60)
+    f.portrait:SetHeight(60)
+    f.portrait:SetPoint("TOPLEFT", f, "TOPLEFT", -5, 7)
+    SetPortraitToTexture(f.portrait, icon)
+
+    f.art = {}
+    for _, a in ipairs({
+        { DOC .. "UI-Character-General-TopLeft",  -10,   12, 256 },
+        { DOC .. "UI-Character-General-TopRight", 246,   12, 128 },
+        { DOC .. bottom .. "Left",                -10, -244, 256 },
+        { DOC .. bottom .. "Right",               246, -244, 128 },
+    }) do
+        local t = f:CreateTexture(nil, "BORDER")
+        t:SetTexture(a[1])
+        t:SetWidth(a[4])
+        t:SetHeight(256)
+        t:SetPoint("TOPLEFT", f, "TOPLEFT", a[2], a[3])
+        f.art[#f.art + 1] = t
+    end
+
+    f.title = f:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    f.title:SetPoint("CENTER", f, "TOPLEFT", 186, -12)
+    f.title:SetText(titleText)
+
+    f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    f.close:SetPoint("CENTER", f, "TOPLEFT", 328, -12)
+
+    f.body = CreateFrame("Frame", nil, f)
+    f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+    f.body:SetWidth(width)
+    f.body:SetHeight(height)
+
+    self.windows[#self.windows + 1] = f
+    return f
+end
+
+-- Open a side panel on the right of the main window, or on the left if there is no room
+function B:DockPanel(p)
+    local f = self.frame
+    local gap = self.skinned and 2 or 10 -- the vanilla portrait overhangs the left edge
+    local right, left, screen = f:GetRight(), f:GetLeft(), UIParent:GetRight()
+    p:ClearAllPoints()
+    if right and left and screen and right + f:GetWidth() + gap > screen and left - f:GetWidth() - gap > 0 then
+        p:SetPoint("TOPRIGHT", f, "TOPLEFT", -gap, 0)
+    else
+        p:SetPoint("TOPLEFT", f, "TOPRIGHT", gap, 0)
+    end
+end
+
+-- Horizontal room the main window (plus any open side panel) takes in the panel layout
+function B:PanelWidth()
+    local width = self.frame:GetWidth() + 34
+    for _, p in ipairs({ self.specPanel, self.chanPanel }) do
+        if p:IsShown() then width = width + p:GetWidth() + (self.skinned and 2 or 10) end
+    end
+    return width
+end
+
+-- Make neighbouring windows move over when a side panel opens or closes
+function B:UpdatePanelWidth()
+    local f = self.frame
+    if not f:IsShown() then return end -- main window is closing; fixed up on the next toggle
+    local width = self:PanelWidth()
+    if f:GetAttribute("UIPanelLayout-width") == width then return end
+    f:SetAttribute("UIPanelLayout-width", width)
+    UpdateUIPanelPositions(f)
+end
+
+------------------------------------------------------------------------
+-- Main window
 ------------------------------------------------------------------------
 function B:CreateUI()
     if self.frame then return end
     local db = self.db
 
-    local f = CreateFrame("Frame", "BannerFrame", UIParent)
-    f:SetWidth(400)
-    f:SetHeight(466)
-    f:SetPoint("CENTER")
-    f:SetFrameStrata("DIALOG")
-    f:SetMovable(true)
-    f:EnableMouse(true)
-    f:SetClampedToScreen(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    f:SetBackdrop({
-        bgFile   = "Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 32, edgeSize = 32,
-        insets = { left = 11, right = 12, top = 12, bottom = 11 },
-    })
+    local icon = UnitFactionGroup("player") == "Horde" and "INV_BannerPVP_01" or "INV_BannerPVP_02"
+    local f = self:MakeWindow("BannerFrame", UIParent, "Banner",
+        "Interface\\Icons\\" .. icon, "SkillFrame-Bot")
+    f:SetToplevel(true)
     f:Hide()
-    tinsert(UISpecialFrames, "BannerFrame")
     self.frame = f
+    -- Managed by Blizzard's panel layout, like the character and talent windows (Esc closes it too).
+    -- The offsets and width mimic a 384px vanilla window, whose visible art starts at (11, -12).
+    UIPanelWindows["BannerFrame"] = { area = "left", pushable = 5, whileDead = 1,
+        xoffset = 11, yoffset = -12, width = self:PanelWidth() }
+    local body = f.body
+    local w = self.roomy and 24 or 0       -- extra width for stretching widgets
+    local g = self.roomy and 3 or 0        -- extra gap per form row
+    local low = self.extraH                -- extra offset of the bottom bar
+    local function r(n) return self.roomy and n or 0 end
 
-    local hdr = f:CreateTexture(nil, "ARTWORK")
-    hdr:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
-    hdr:SetWidth(256)
-    hdr:SetHeight(64)
-    hdr:SetPoint("TOP", f, "TOP", 0, 12)
-    self.hdr = hdr
-    local title = f:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    title:SetPoint("TOP", hdr, "TOP", 0, -14)
-    title:SetText("Banner")
-    self.title = title
-
-    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -5, -5)
-    self.closeBtn = close
-
-    -- Instance dropdown / text / Specs / Channels -------------------------------
-    local function MakeDropdown(label, y, init)
-        MakeLabel(f, label, 24, y - 8)
-        local dd = CreateFrame("Frame", UName("DD"), f, "UIDropDownMenuTemplate")
-        dd:SetPoint("TOPLEFT", f, "TOPLEFT", 84, y)
-        SetDDWidth(dd, 200)
-        UIDropDownMenu_Initialize(dd, init, nil, 1)
-        return dd
+    local function MakeButton(x, y, w, h, onClick)
+        local btn = CreateFrame("Button", UName("Btn"), body, "UIPanelButtonTemplate2")
+        btn:SetPoint("TOPLEFT", body, "TOPLEFT", x, y)
+        btn:SetWidth(w)
+        btn:SetHeight(h)
+        btn:SetScript("OnClick", onClick)
+        return btn
     end
-    self.ddInst = MakeDropdown("Instances", -38,  InstanceInit)
-    SetDDWidth(self.ddInst, 100)
-    self.textBox = MakeEdit(f, 232, -42, 140)
+    local function Bind(box, key, numeric)
+        box:SetScript("OnTextChanged", function(e)
+            if B.refreshing then return end
+            if numeric then db[key] = tonumber(e:GetText()) or 0 else db[key] = e:GetText() end
+            B:UpdateTexts()
+        end)
+        return box
+    end
+
+    -- Who you need ------------------------------------------------------------
+    MakeLabel(body, "Raid", 22, -74)
+    self.ddInst = CreateFrame("Frame", UName("DD"), body, "UIDropDownMenuTemplate")
+    self.ddInst:SetPoint("TOPLEFT", body, "TOPLEFT", 72, -68)
+    SetDDWidth(self.ddInst, 110)
+    UIDropDownMenu_Initialize(self.ddInst, InstanceInit, nil, 1)
+    self.textBox = Bind(MakeEdit(body, 224, -70, 98 + w), "instanceText")
     self.textBox:SetMaxLetters(60)
-    self.textBox:SetScript("OnTextChanged", function(e)
-        if B.refreshing then return end
-        db.instanceText = e:GetText()
-        B:UpdateTexts()
-    end)
-    MakeLabel(f, "Specs", 24, -76)
-    local specBtn = CreateFrame("Button", UName("Btn"), f, "UIPanelButtonTemplate")
-    specBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 98, -70)
-    specBtn:SetWidth(240)
-    specBtn:SetHeight(24)
-    specBtn:SetScript("OnClick", function() B:ToggleSpecPanel() end)
-    self.specBtn = specBtn
-    MakeLabel(f, "Channels", 24, -104)
-    local chanBtn = CreateFrame("Button", UName("Btn"), f, "UIPanelButtonTemplate")
-    chanBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 98, -98)
-    chanBtn:SetWidth(240)
-    chanBtn:SetHeight(24)
-    chanBtn:SetScript("OnClick", function() B:ToggleChannelPanel() end)
-    self.chanBtn = chanBtn
 
-    -- Min GearScore / stop size ---------------------------------------------
-    MakeLabel(f, "Min GS", 24, -132)
-    self.gsBox = MakeEdit(f, 90, -128, 60, true)
-    self.gsBox:SetScript("OnTextChanged", function(e)
-        if B.refreshing then return end
-        db.minGS = tonumber(e:GetText()) or 0
-        B:UpdateTexts()
-    end)
+    MakeLabel(body, "Specs", 22, -100 - g)
+    self.specBtn = MakeButton(91, -95 - g, 232 + w, 22, function() B:ToggleSpecPanel() end)
 
-    MakeLabel(f, "Stop at size", 180, -132)
-    self.stopBox = MakeEdit(f, 268, -128, 40, true)
-    self.stopBox:SetScript("OnTextChanged", function(e)
-        if B.refreshing then return end
-        db.stopAt = tonumber(e:GetText()) or 0
-    end)
-    MakeLabel(f, "(0 = off)", 316, -132, "GameFontHighlightSmall")
+    MakeLabel(body, "Min GS", 22, -124 - 2 * g)
+    self.gsBox = Bind(MakeEdit(body, 96, -120 - 2 * g, 50, true), "minGS", true)
 
-    -- Reservations ------------------------------------------------------------
-    MakeLabel(f, "Reserves", 24, -158)
-    self.resBox = MakeEdit(f, 28, -174, 344)
-    self.resBox:SetScript("OnTextChanged", function(e)
-        if B.refreshing then return end
-        db.reserves = e:GetText()
-        B:UpdateTexts()
-    end)
+    MakeLabel(body, "Reserves", 22, -148 - 3 * g)
+    self.resBox = Bind(MakeEdit(body, 96, -144 - 3 * g, 226 + w), "reserves")
 
-    -- Extra note ----------------------------------------------------------------
-    MakeLabel(f, "Extra note (optional)", 24, -202)
-    self.noteBox = MakeEdit(f, 28, -218, 344)
-    self.noteBox:SetScript("OnTextChanged", function(e)
-        if B.refreshing then return end
-        db.note = e:GetText()
-        B:UpdateTexts()
-    end)
+    MakeLabel(body, "Note", 22, -172 - 4 * g)
+    self.noteBox = Bind(MakeEdit(body, 96, -168 - 4 * g, 226 + w), "note")
 
-    -- Interval slider -------------------------------------------------------------
+    local rule = body:CreateTexture(nil, "ARTWORK")
+    rule:SetTexture(1, 0.82, 0, 0.25)
+    rule:SetPoint("TOPLEFT", body, "TOPLEFT", 22, -194 - r(14))
+    rule:SetWidth(301 + w)
+    rule:SetHeight(1)
+
+    -- Where and how often -----------------------------------------------------
+    MakeLabel(body, "Channels", 22, -207 - r(16))
+    self.chanBtn = MakeButton(91, -202 - r(16), 232 + w, 22, function() B:ToggleChannelPanel() end)
+
+    MakeLabel(body, "Stop at", 22, -232 - r(19))
+    self.stopBox = Bind(MakeEdit(body, 96, -228 - r(19), 40, true), "stopAt", true)
+    MakeLabel(body, "players (0 = never)", 144, -233 - r(19), "GameFontHighlightSmall")
+
     local sName = "BannerIntervalSlider"
-    local s = CreateFrame("Slider", sName, f, "OptionsSliderTemplate")
-    s:SetPoint("TOPLEFT", f, "TOPLEFT", 28, -266)
-    s:SetWidth(340)
+    local s = CreateFrame("Slider", sName, body, "OptionsSliderTemplate")
+    s:SetPoint("TOPLEFT", body, "TOPLEFT", 26, -264 - r(24))
+    s:SetWidth(292 + w)
     s:SetMinMaxValues(10, 300)
     s:SetValueStep(10)
     _G[sName .. "Low"]:SetText("10s")
@@ -235,12 +289,15 @@ function B:CreateUI()
     end)
     self.slider = s
 
-    -- Preview -------------------------------------------------------------------------
-    MakeLabel(f, "Preview", 24, -302)
-    local pv = CreateFrame("Frame", nil, f)
-    pv:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -318)
-    pv:SetWidth(352)
-    pv:SetHeight(76)
+    -- Result ------------------------------------------------------------------
+    MakeLabel(body, "Message", 22, -300 - r(28))
+    self.onceBtn = MakeButton(233 + w, -294 - r(28), 90, 22, function() B:Broadcast(true) end)
+    self.onceBtn:SetText("Send once")
+
+    local pv = CreateFrame("Frame", nil, body)
+    pv:SetPoint("TOPLEFT", body, "TOPLEFT", 20, -318 - r(28))
+    pv:SetWidth(303 + w)
+    pv:SetHeight(74)
     pv:SetBackdrop({
         bgFile   = "Interface\\Tooltips\\UI-Tooltip-Background",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -250,37 +307,32 @@ function B:CreateUI()
     pv:SetBackdropColor(0, 0, 0, 0.6)
     self.previewFrame = pv
     local pt = pv:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    pt:SetPoint("TOPLEFT", pv, "TOPLEFT", 8, -8)
-    pt:SetPoint("BOTTOMRIGHT", pv, "BOTTOMRIGHT", -8, 8)
+    pt:SetPoint("TOPLEFT", pv, "TOPLEFT", 7, -7)
+    pt:SetPoint("BOTTOMRIGHT", pv, "BOTTOMRIGHT", -7, 6)
     pt:SetJustifyH("LEFT")
     pt:SetJustifyV("TOP")
     self.preview = pt
 
-    -- Status + buttons --------------------------------------------------------------------
-    self.status = MakeLabel(f, "", 24, -402, "GameFontHighlightSmall")
-
-    local startBtn = CreateFrame("Button", UName("Btn"), f, "UIPanelButtonTemplate")
-    startBtn:SetPoint("TOPLEFT", f, "TOPLEFT", 24, -420)
-    startBtn:SetWidth(130)
-    startBtn:SetHeight(24)
-    startBtn:SetScript("OnClick", function()
+    -- Bottom bar: status in the long strip, Start/Stop in the button slot -----
+    self.status = MakeLabel(body, "", 22, -404 - low, "GameFontHighlightSmall")
+    self.startBtn = MakeButton(253 + w, -398 - low, 78, 22, function()
         if B.running then B:Stop() else B:Start() end
     end)
-    self.startBtn = startBtn
 
-    local onceBtn = CreateFrame("Button", UName("Btn"), f, "UIPanelButtonTemplate")
-    onceBtn:SetPoint("LEFT", startBtn, "RIGHT", 8, 0)
-    onceBtn:SetWidth(110)
-    onceBtn:SetHeight(24)
-    onceBtn:SetText("Send once")
-    onceBtn:SetScript("OnClick", function() B:Broadcast(true) end)
-    self.onceBtn = onceBtn
-
-    f:SetScript("OnShow", function() B:RefreshUI() end)
+    f:SetScript("OnShow", function()
+        PlaySound("igCharacterInfoOpen")
+        B:RefreshUI()
+    end)
+    f:SetScript("OnHide", function() PlaySound("igCharacterInfoClose") end)
 
     if self.CreateSpecPanel then self:CreateSpecPanel() end
     if self.CreateChannelPanel then self:CreateChannelPanel() end
     if self.SkinUI then self:SkinUI() end
+
+    for _, p in ipairs({ self.specPanel, self.chanPanel }) do
+        p:HookScript("OnShow", function() B:UpdatePanelWidth() end)
+        p:HookScript("OnHide", function() B:UpdatePanelWidth() end)
+    end
 end
 
 ------------------------------------------------------------------------
@@ -350,5 +402,5 @@ end
 
 function B:ToggleUI()
     self:CreateUI()
-    if self.frame:IsShown() then self.frame:Hide() else self.frame:Show() end
+    if self.frame:IsShown() then HideUIPanel(self.frame) else ShowUIPanel(self.frame) end
 end

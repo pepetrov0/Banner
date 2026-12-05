@@ -2,12 +2,10 @@
 Banner = Banner or {}
 local B = Banner
 
-local PANEL_W      = 430
-local ROW_H        = 22
-local CLASS_COL_W  = 112
-local SPEC_COL_W   = 72
-local GRID_X       = 18
-local GRID_Y       = -62
+local ROW_H        = 26
+local CLASS_COL_W  = 88
+local GRID_X       = 16
+local GRID_Y       = -100
 
 local counter = 0
 local function UName(prefix)
@@ -18,10 +16,10 @@ end
 local function MakeCheck(parent, x, y, label, colWidth, r, g, b)
     local cb = CreateFrame("CheckButton", UName("Chk"), parent, "UICheckButtonTemplate")
     cb:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    cb:SetWidth(22)
-    cb:SetHeight(22)
+    cb:SetWidth(20)
+    cb:SetHeight(20)
     -- keep the clickable label area inside this cell so neighbours don't overlap
-    cb:SetHitRectInsets(0, -(colWidth - 24), 0, 0)
+    cb:SetHitRectInsets(0, -(colWidth - 22), 0, 0)
     local text = _G[cb:GetName() .. "Text"]
     text:SetFontObject(GameFontHighlightSmall)
     text:SetText(label)
@@ -43,27 +41,17 @@ function B:CreateSpecPanel()
     if self.specPanel or not self.frame then return end
     local db = self.db
 
-    local p = CreateFrame("Frame", "BannerSpecPanel", self.frame)
-    p:SetWidth(PANEL_W)
-    p:SetHeight(-GRID_Y + (#B.CLASSES * ROW_H) + 34)
-    p:SetPoint("TOPLEFT", self.frame, "TOPRIGHT", -2, -12)
-    p:EnableMouse(true)
-    p:SetBackdrop({
-        bgFile   = "Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 32, edgeSize = 32,
-        insets = { left = 11, right = 12, top = 12, bottom = 11 },
-    })
+    local p = self:MakeWindow("BannerSpecPanel", self.frame, "Classes & Specs",
+        "Interface\\Icons\\INV_Misc_GroupLooking", "UI-Character-General-Bottom")
     p:Hide()
     self.specPanel = p
-
-    local title = p:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    title:SetPoint("TOP", p, "TOP", 0, -16)
-    title:SetText("Classes & Specs")
-
-    local close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -5, -5)
-    self.specPanelClose = close
+    local body = p.body
+    local roomy = self.roomy
+    local rowH = roomy and 28 or ROW_H
+    -- spec column offsets, sized to the widest tag in each (only Druid has a 4th, after "Cat")
+    local specX = roomy and { 0, 68, 136, 194, 248 } or { 0, 61, 122, 174, 226 }
+    local gridX = roomy and 18 or GRID_X
+    local quickStep = roomy and 56 or 52
 
     -- Quick-select buttons ----------------------------------------------------
     local function ToggleRole(role)
@@ -87,9 +75,9 @@ function B:CreateSpecPanel()
     }
     self.specPanelButtons = {}
     for i, q in ipairs(quick) do
-        local btn = CreateFrame("Button", UName("Btn"), p, "UIPanelButtonTemplate")
-        btn:SetPoint("TOPLEFT", p, "TOPLEFT", GRID_X + (i - 1) * 62, -36)
-        btn:SetWidth(58)
+        local btn = CreateFrame("Button", UName("Btn"), body, "UIPanelButtonTemplate2")
+        btn:SetPoint("TOPLEFT", body, "TOPLEFT", (roomy and 16 or 15) + (i - 1) * quickStep, -70)
+        btn:SetWidth(quickStep - (roomy and 3 or 1))
         btn:SetHeight(20)
         btn:SetText(q[1])
         btn:SetScript("OnClick", q[2])
@@ -100,11 +88,11 @@ function B:CreateSpecPanel()
     self.classChecks = {}
     self.specChecks = {}
     for row, class in ipairs(B.CLASSES) do
-        local y = GRID_Y - (row - 1) * ROW_H
+        local y = GRID_Y - (row - 1) * rowH
         local token, className = class.token, class.name
         local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
 
-        local ccb = MakeCheck(p, GRID_X, y, className, CLASS_COL_W, c and c.r, c and c.g, c and c.b)
+        local ccb = MakeCheck(body, gridX, y, className, CLASS_COL_W, c and c.r, c and c.g, c and c.b)
         ccb:SetScript("OnClick", function(self)
             local on = self:GetChecked() and true or nil
             for _, s in ipairs(B.SPECS_BY_CLASS[token]) do db.specs[s.key] = on end
@@ -115,7 +103,7 @@ function B:CreateSpecPanel()
 
         for col, s in ipairs(B.SPECS_BY_CLASS[token]) do
             local key, specName, role = s.key, s.name, s.role
-            local scb = MakeCheck(p, GRID_X + CLASS_COL_W + (col - 1) * SPEC_COL_W, y, s.tag, SPEC_COL_W)
+            local scb = MakeCheck(body, gridX + CLASS_COL_W + specX[col], y, s.tag, specX[col + 1] - specX[col])
             scb:SetScript("OnClick", function(self)
                 db.specs[key] = self:GetChecked() and true or nil
                 B:UpdateTexts()
@@ -125,8 +113,8 @@ function B:CreateSpecPanel()
         end
     end
 
-    local hint = p:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    hint:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", GRID_X, 18)
+    local hint = body:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", body, "TOPLEFT", 22, -375 - self.extraH)
     hint:SetText("Tick a class to select all of its specs.")
 end
 
@@ -146,21 +134,14 @@ function B:RefreshSpecPanel()
 end
 
 function B:ToggleSpecPanel()
-    local p, f = self.specPanel, self.frame
-    if not p or not f then return end
+    local p = self.specPanel
+    if not p then return end
     if p:IsShown() then
         p:Hide()
         return
     end
     if self.chanPanel then self.chanPanel:Hide() end
-    -- open on the right, or on the left if there is no room
-    p:ClearAllPoints()
-    local right, left, screen = f:GetRight(), f:GetLeft(), UIParent:GetRight()
-    if right and left and screen and right + PANEL_W > screen and left - PANEL_W > 0 then
-        p:SetPoint("TOPRIGHT", f, "TOPLEFT", 2, -12)
-    else
-        p:SetPoint("TOPLEFT", f, "TOPRIGHT", -2, -12)
-    end
+    self:DockPanel(p)
     self:RefreshSpecPanel()
     p:Show()
 end

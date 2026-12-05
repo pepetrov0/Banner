@@ -39,7 +39,7 @@ Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrat
 
 ## Getting started
 
-1. Type `/banner` to open the config window.
+1. Type `/banner` to open the config window. It opens alongside the character, spellbook and talent windows, and Esc closes it.
 2. Pick an **instance**, the **specs** you need, and your target **channels**.
 3. Fill in the optional fields: instance text, minimum GearScore, reserves, extra note.
 4. Hit **Start** — or **Send once** for a single round.
@@ -56,9 +56,9 @@ Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrat
 | **Specs** | Side panel with one row per class and one checkbox per spec. Ticking a class selects all of its specs; quick buttons for All / None / Tanks / Healers / Melee / Ranged. |
 | **Channels** | Side panel listing every channel you've joined, plus Say and Yell. Channels you've since left stay remembered, greyed out. |
 | **Min GS** | Adds a `GS 5500+` section to the message. |
-| **Stop at size** | Stop broadcasting when your group reaches this size (`0` = off). |
+| **Stop at** | Stop broadcasting when your group reaches this many players (`0` = never). |
 | **Reserves** | Comma-separated names — a long list wraps onto the next message line. |
-| **Extra note** | Free-form text appended at the end. |
+| **Note** | Free-form text appended at the end. |
 | **Interval** | Slider, 10–300 seconds between rounds (default 60). |
 | **Preview** | Live preview of the exact message(s). |
 
@@ -100,7 +100,7 @@ A few things to know about the output:
 - One **round** posts the same message to every selected target.
 - Individual chat messages are queued and sent **1.5 seconds apart** so the server doesn't throttle them.
 - Rounds repeat on your chosen interval — never faster than every 10 seconds.
-- The **Stop at size** threshold is checked on live roster updates; once your group is full, Banner stops by itself and tells you.
+- The **Stop at** threshold is checked on live roster updates; once your group is full, Banner stops by itself and tells you.
 - If none of the selected channels are joined, you get a hint (`/join LookingForGroup`) and broadcasting stops.
 
 ## ElvUI skin

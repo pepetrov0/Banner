@@ -2,39 +2,24 @@
 Banner = Banner or {}
 local B = Banner
 
-local PANEL_W = 380
 local COLS    = 2
 local ROWS    = 8
-local COL_W   = 170
-local ROW_H   = 22
+local COL_W   = 154
+local ROW_H   = 26
 local GRID_X  = 18
-local GRID_Y  = -40
+local GRID_Y  = -74
 
 function B:CreateChannelPanel()
     if self.chanPanel or not self.frame then return end
     local db = self.db
 
-    local p = CreateFrame("Frame", "BannerChannelPanel", self.frame)
-    p:SetWidth(PANEL_W)
-    p:SetHeight(-GRID_Y + ROWS * ROW_H + 40)
-    p:SetPoint("TOPLEFT", self.frame, "TOPRIGHT", -2, -12)
-    p:EnableMouse(true)
-    p:SetBackdrop({
-        bgFile   = "Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-        tile = true, tileSize = 32, edgeSize = 32,
-        insets = { left = 11, right = 12, top = 12, bottom = 11 },
-    })
+    local p = self:MakeWindow("BannerChannelPanel", self.frame, "Channels",
+        "Interface\\Icons\\INV_Letter_15", "UI-Character-General-Bottom")
     p:Hide()
     self.chanPanel = p
-
-    local title = p:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    title:SetPoint("TOP", p, "TOP", 0, -16)
-    title:SetText("Channels")
-
-    local close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -5, -5)
-    self.chanPanelClose = close
+    local body = p.body
+    local colW = self.roomy and 167 or COL_W
+    local rowH = self.roomy and 28 or ROW_H
 
     -- A fixed pool of checkboxes; Refresh fills in as many as are needed.
     -- (Created up front so the ElvUI skin can reach every one of them.)
@@ -42,12 +27,16 @@ function B:CreateChannelPanel()
     for i = 1, COLS * ROWS do
         local col = (i - 1) % COLS
         local row = math.floor((i - 1) / COLS)
-        local cb = CreateFrame("CheckButton", "BannerChanChk" .. i, p, "UICheckButtonTemplate")
-        cb:SetPoint("TOPLEFT", p, "TOPLEFT", GRID_X + col * COL_W, GRID_Y - row * ROW_H)
+        local cb = CreateFrame("CheckButton", "BannerChanChk" .. i, body, "UICheckButtonTemplate")
+        cb:SetPoint("TOPLEFT", body, "TOPLEFT", GRID_X + col * colW, GRID_Y - row * rowH)
         cb:SetWidth(22)
         cb:SetHeight(22)
-        cb:SetHitRectInsets(0, -(COL_W - 24), 0, 0)
-        _G[cb:GetName() .. "Text"]:SetFontObject(GameFontHighlightSmall)
+        cb:SetHitRectInsets(0, -(colW - 24), 0, 0)
+        local label = _G[cb:GetName() .. "Text"]
+        label:SetFontObject(GameFontHighlightSmall)
+        label:SetWidth(colW - 24) -- long "(not joined)" names must not cross the border
+        label:SetHeight(12)
+        label:SetJustifyH("LEFT")
         cb:SetScript("OnClick", function(self)
             local e = self.entry
             if not e then return end
@@ -63,8 +52,8 @@ function B:CreateChannelPanel()
         self.chanChecks[i] = cb
     end
 
-    local hint = p:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    hint:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", GRID_X, 18)
+    local hint = body:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", body, "TOPLEFT", 22, -375 - self.extraH)
     hint:SetText("Not listed? /join <name> in chat, then reopen.")
 
     p:SetScript("OnShow", function() B:RefreshChannelPanel() end)
@@ -136,20 +125,13 @@ function B:RefreshChannelPanel()
 end
 
 function B:ToggleChannelPanel()
-    local p, f = self.chanPanel, self.frame
-    if not p or not f then return end
+    local p = self.chanPanel
+    if not p then return end
     if p:IsShown() then
         p:Hide()
         return
     end
     if self.specPanel then self.specPanel:Hide() end
-
-    p:ClearAllPoints()
-    local right, left, screen = f:GetRight(), f:GetLeft(), UIParent:GetRight()
-    if right and left and screen and right + PANEL_W > screen and left - PANEL_W > 0 then
-        p:SetPoint("TOPRIGHT", f, "TOPLEFT", 2, -12)
-    else
-        p:SetPoint("TOPLEFT", f, "TOPRIGHT", -2, -12)
-    end
+    self:DockPanel(p)
     p:Show() -- OnShow refreshes the list
 end
