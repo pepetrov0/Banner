@@ -321,9 +321,13 @@ function B:CreateUI()
 
     f:SetScript("OnShow", function()
         PlaySound("igCharacterInfoOpen")
+        BannerLFDTab:SetChecked(1)
         B:RefreshUI()
     end)
-    f:SetScript("OnHide", function() PlaySound("igCharacterInfoClose") end)
+    f:SetScript("OnHide", function()
+        PlaySound("igCharacterInfoClose")
+        BannerLFDTab:SetChecked(nil)
+    end)
 
     if self.CreateSpecPanel then self:CreateSpecPanel() end
     if self.CreateChannelPanel then self:CreateChannelPanel() end
@@ -404,3 +408,54 @@ function B:ToggleUI()
     self:CreateUI()
     if self.frame:IsShown() then HideUIPanel(self.frame) else ShowUIPanel(self.frame) end
 end
+
+-- Side tab on the dungeon finder; only one of Banner / Group Gazette is docked at a time
+local tab = CreateFrame("CheckButton", "BannerLFDTab", LFDParentFrame)
+tab:SetWidth(32)
+tab:SetHeight(32)
+tab:SetPoint("TOPLEFT", LFDParentFrame, "TOPRIGHT", -2, -100)
+local bg = tab:CreateTexture(nil, "BACKGROUND")
+bg:SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
+bg:SetWidth(64)
+bg:SetHeight(64)
+bg:SetPoint("TOPLEFT", tab, "TOPLEFT", -3, 11)
+tab:SetNormalTexture("Interface\\Icons\\INV_BannerPVP_02")
+tab:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+tab:SetCheckedTexture("Interface\\Buttons\\CheckButtonHilight")
+tab:GetCheckedTexture():SetBlendMode("ADD")
+tab:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Banner")
+end)
+tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
+tab:SetScript("OnClick", function()
+    PlaySound("igCharacterInfoTab")
+    if B.frame and B.frame:IsShown() then return HideUIPanel(B.frame) end
+    B:CreateUI()
+    HideUIPanel(GroupGazetteFrame)
+    ShowUIPanel(B.frame)
+    tab:SetChecked(B.frame:IsShown())
+end)
+
+LFDParentFrame:HookScript("OnShow", function(self)
+    if not self.sideTabs then -- once, shared with the other addon: make docked panels clear the tabs
+        self.sideTabs = true
+        self:SetAttribute("UIPanelLayout-width", (self:GetAttribute("UIPanelLayout-width") or self:GetWidth()) + 34)
+        UpdateUIPanelPositions(self)
+    end
+    if UnitFactionGroup("player") == "Horde" then tab:GetNormalTexture():SetTexture("Interface\\Icons\\INV_BannerPVP_01") end
+    -- skinned late so ElvUI is ready
+    if not tab.skinned and B:GetSkinModule() and tab.SetTemplate then
+        tab.skinned = true
+        bg:Hide()
+        tab:StyleButton(nil, true) -- flat hover/checked, like ElvUI's spellbook tabs
+        tab:SetTemplate("Default", true)
+        local t = tab:GetNormalTexture()
+        t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        t:SetInside() -- same inset as ElvUI's spellbook tabs
+    end
+end)
+
+LFDParentFrame:HookScript("OnHide", function()
+    if B.frame then HideUIPanel(B.frame) end
+end)

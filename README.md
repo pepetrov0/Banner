@@ -39,7 +39,7 @@ Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrat
 
 ## Getting started
 
-1. Type `/banner` to open the config window. It opens alongside the character, spellbook and talent windows, and Esc closes it.
+1. Type `/banner` to open the config window. It can also be opened from the **Banner** tab on the right side of the Dungeon Finder (and closes with it), sits alongside the character, spellbook and talent windows, and Esc closes it.
 2. Pick an **instance**, the **specs** you need, and your target **channels**.
 3. Fill in the optional fields: instance text, minimum GearScore, reserves, extra note.
 4. Hit **Start** — or **Send once** for a single round.
