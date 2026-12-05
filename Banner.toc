@@ -2,7 +2,7 @@
 ## Title: Banner
 ## Notes: Advertise your raid to chat channels. Pick instances, specs, minimum GearScore, reserves and channels, then broadcast on a timer.
 ## Author: Petar Petrov
-## Version: 1.5.0
+## Version: 1.6.0
 ## SavedVariables: BannerDB
 
 Data.lua
