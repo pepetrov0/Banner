@@ -2,8 +2,9 @@
 Banner = Banner or {}
 local B = Banner
 
-local ROWS = 8
+local ROWS = 8 -- 7 with ElvUI, whose rows are taller
 local MAX_ENTRIES = 100
+local MAX_MSGS = 10 -- messages remembered per player
 local MAX_AGE = 300 -- seconds an unanswered whisper stays in the inbox
 local offset = 0 -- first visible entry (mouse wheel scrolls)
 
@@ -47,21 +48,42 @@ function B:InboxReset(clearList)
     if self.running then TrackRoster() end
 end
 
+function B:AddWhisper(sender, text, class)
+    local msgs = {}
+    for i, e in ipairs(self.inbox) do -- one row per player: moved to the top, earlier messages kept for the tooltip
+        if e.name == sender then msgs = e.msgs class = class or e.class table.remove(self.inbox, i) break end
+    end
+    msgs[#msgs + 1] = text
+    if #msgs > MAX_MSGS then table.remove(msgs, 1) end
+    table.insert(self.inbox, 1, { name = sender, text = text, msgs = msgs, class = class, time = GetTime() })
+    if #self.inbox > MAX_ENTRIES then table.remove(self.inbox) end
+    self:RefreshInbox()
+end
+
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("CHAT_MSG_WHISPER")
 ev:RegisterEvent("RAID_ROSTER_UPDATE")
 ev:RegisterEvent("PARTY_MEMBERS_CHANGED")
-ev:SetScript("OnEvent", function(_, event, text, sender)
+ev:SetScript("OnEvent", function(_, event, text, sender, _, _, _, _, _, _, _, _, _, guid)
     if not B.running then return end
     if event ~= "CHAT_MSG_WHISPER" then return TrackRoster() end
     if not sender or B.ignored[sender] then return end
-    for i, e in ipairs(B.inbox) do -- one row per player: newest message, moved to the top
-        if e.name == sender then table.remove(B.inbox, i) break end
-    end
-    table.insert(B.inbox, 1, { name = sender, text = text, time = GetTime() })
-    if #B.inbox > MAX_ENTRIES then table.remove(B.inbox) end
-    B:RefreshInbox()
+    local class = guid and guid ~= "" and select(2, GetPlayerInfoByGUID(guid)) or nil -- class color; unknown = gold
+    B:AddWhisper(sender, text, class)
 end)
+
+-- /banner debug: fake whispers (bypass the running / ignored checks); run it again for more
+local FAKE_NAMES = { "Arthasfan", "Lightbringer", "Stabbypete", "Frostmourne", "Healzforu", "Deathknite", "Moonkinlol", "Shamwow" }
+local FAKE_CLASSES = { "HUNTER", "PALADIN", "PRIEST", "WARLOCK", "DEATHKNIGHT", "MAGE" }
+local FAKE_TEXT = { "inv", "LF raid, 6100 gs hunter", "still got a spot?", "can I join? mm hunter 6100", "invite pls", "hello? :)" }
+function B:DebugInbox()
+    for _ = 1, 3 do
+        local name = FAKE_NAMES[random(#FAKE_NAMES)]
+        local class = random(3) > 1 and FAKE_CLASSES[random(#FAKE_CLASSES)] or nil -- some unknown
+        for _ = 1, random(1, 3) do self:AddWhisper(name, FAKE_TEXT[random(#FAKE_TEXT)], class) end
+    end
+    self:Print(format("Added fake whispers (%d in the inbox).", #self.inbox))
+end
 
 -- Whispers left unanswered for MAX_AGE are removed and their senders ignored (while broadcasting)
 local acc = 0
@@ -74,6 +96,7 @@ ev:SetScript("OnUpdate", function(_, elapsed)
         local e = B.inbox[i]
         if now - e.time >= MAX_AGE then B:DismissInbox(e.name) end
     end
+    if B.inboxPanel and B.inboxPanel:IsShown() then B:RefreshInbox() end -- keeps the countdowns moving
 end)
 
 ------------------------------------------------------------------------
@@ -98,39 +121,50 @@ function B:CreateInboxPanel()
     p:Hide()
     self.inboxPanel = p
     local body = p.body
-    local rowH = self.roomy and 38 or 36
+    -- ElvUI numbers from its mail skin: Blizzard's 45px mail row, backdrop inset 2 from the top and 9 from the bottom
+    local rowH = self.roomy and 45 or 36
+    if self.roomy then ROWS = 7 end
+
+    -- Vanilla look: the mail window's own parchment art (from Blizzard's MailFrame.xml);
+    -- ElvUI keeps its template.
+    local vanilla = not self.roomy
+    if vanilla then
+        for i, tex in ipairs({
+            "Interface\\ItemTextFrame\\UI-ItemText-TopLeft",
+            "Interface\\Spellbook\\UI-SpellbookPanel-TopRight",
+            "Interface\\ItemTextFrame\\UI-ItemText-BotLeft",
+            "Interface\\Spellbook\\UI-SpellbookPanel-BotRight",
+        }) do p.art[i]:SetTexture(tex) end
+    end
 
     self.inboxRows = {}
     for i = 1, ROWS do
         local row = CreateFrame("Button", nil, body)
         row:SetPoint("TOPLEFT", body, "TOPLEFT", 20, -74 - (i - 1) * rowH)
         row:SetWidth(298 + self.extraW)
-        row:SetHeight(rowH - 2)
+        row:SetHeight(self.roomy and rowH - 11 or rowH - 2)
         row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
 
-        -- Banner-green edge marks a whisper nobody has answered yet
-        local mark = row:CreateTexture(nil, "ARTWORK")
-        mark:SetTexture(0.2, 1, 0.6, 0.9)
-        mark:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -2)
-        mark:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 2)
-        mark:SetWidth(2)
-
         local rule = row:CreateTexture(nil, "ARTWORK")
-        rule:SetTexture(1, 0.82, 0, 0.18)
+        if vanilla then rule:SetTexture(0.35, 0.2, 0.05, 0.4) else rule:SetTexture(1, 0.82, 0, 0.18) end
         rule:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
         rule:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
         rule:SetHeight(1)
 
-        row.name = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 9, -4)
+        row.rule = rule
+        row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        row.name:SetPoint("TOPLEFT", row, "TOPLEFT", self.roomy and 3 or 9, self.roomy and -2 or -4)
 
-        row.text = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-        row.text:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
+        -- time left before the whisper expires, like the mail window's days left
+        row.time = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        row.time:SetPoint("TOPRIGHT", row, "TOPRIGHT", self.roomy and -7 or -8, self.roomy and -2 or -5)
+
+        row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.text:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, self.roomy and 0 or -2)
         row.text:SetWidth(284 + self.extraW)
         row.text:SetHeight(11) -- one line; the tooltip shows the whole message
         row.text:SetJustifyH("LEFT")
-        row.text:SetTextColor(0.75, 0.75, 0.75)
 
         row:SetScript("OnClick", function(self, button)
             local e = self.entry
@@ -141,7 +175,7 @@ function B:CreateInboxPanel()
             if not self.entry then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(self.entry.name)
-            GameTooltip:AddLine(self.entry.text, 1, 1, 1, 1)
+            for _, m in ipairs(self.entry.msgs) do GameTooltip:AddLine(m, 1, 1, 1, 1) end
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -152,10 +186,8 @@ function B:CreateInboxPanel()
     self.inboxEmpty = body:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     self.inboxEmpty:SetPoint("TOP", body, "TOP", 0, -130)
     self.inboxEmpty:SetWidth(240)
-
-    local hint = body:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", body, "TOPLEFT", 22, -375 - self.extraH)
-    hint:SetText("Click to whisper. Right-click for Invite or Dismiss.")
+    self.inboxEmpty:SetTextColor(GRAY_FONT_COLOR.r, GRAY_FONT_COLOR.g, GRAY_FONT_COLOR.b)
+    self.inboxVanilla = vanilla
 
     p:EnableMouseWheel(true)
     p:SetScript("OnMouseWheel", function(_, delta)
@@ -179,7 +211,23 @@ function B:RefreshInbox()
         row.entry = e
         if e then
             row.name:SetText(e.name)
+            local c = e.class and RAID_CLASS_COLORS[e.class]
+            if c then
+                row.name:SetTextColor(c.r, c.g, c.b)
+            elseif self.inboxVanilla then
+                row.name:SetTextColor(0.8, 0.55, 0) -- darker gold, readable on parchment
+            else
+                row.name:SetTextColor(1, 0.82, 0)
+            end
             row.text:SetText(e.text)
+            local left = max(0, MAX_AGE - (GetTime() - e.time))
+            if left >= 60 then
+                row.time:SetText(format("%d min", ceil(left / 60)))
+                row.time:SetTextColor(GREEN_FONT_COLOR.r, GREEN_FONT_COLOR.g, GREEN_FONT_COLOR.b) -- the mailbox's own colors
+            else
+                row.time:SetText(format("%d sec", ceil(left)))
+                row.time:SetTextColor(RED_FONT_COLOR.r, RED_FONT_COLOR.g, RED_FONT_COLOR.b)
+            end
             row:Show()
         else
             row:Hide()

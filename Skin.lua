@@ -68,5 +68,13 @@ function B:SkinUI()
         for _, cb in ipairs(self.chanChecks or {}) do Skin("HandleCheckBox", cb) end
     end
 
+    -- Inbox rows look like ElvUI's mail rows: one bordered box per whisper, white text
+    for _, row in ipairs(self.inboxRows or {}) do
+        Template(row, "Default")
+        if type(row.StyleButton) == "function" then pcall(row.StyleButton, row) end
+        row.rule:Hide()
+        row.text:SetTextColor(1, 1, 1)
+    end
+
     self.skinned = true
 end

@@ -345,9 +345,11 @@ SlashCmdList["BANNER"] = function(msg)
     elseif msg == "skin" then
         B.db.skin = not B.db.skin
         B:Print("ElvUI skin " .. (B.db.skin and "enabled" or "disabled") .. ". Type /reload to apply.")
+    elseif msg == "debug" then
+        B:DebugInbox()
     elseif msg == "preview" then
         for _, line in ipairs(B:BuildMessage()) do B:Print(line) end
     else
-        B:Print("Commands: /banner (window), start, stop, toggle, preview, skin")
+        B:Print("Commands: /banner (window), start, stop, toggle, preview, skin, debug (fake inbox whispers)")
     end
 end
