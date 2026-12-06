@@ -132,6 +132,7 @@ function B:ToggleChannelPanel()
         return
     end
     if self.specPanel then self.specPanel:Hide() end
+    if self.inboxPanel then self.inboxPanel:Hide() end
     self:DockPanel(p)
     p:Show() -- OnShow refreshes the list
 end

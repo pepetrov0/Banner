@@ -38,10 +38,10 @@ Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrat
 
 ## Getting started
 
-1. Type `/banner` to open the config window. It can also be opened from the **Banner** tab on the right side of the Dungeon Finder (and closes with it), sits alongside the character, spellbook and talent windows, and Esc closes it.
+1. Type `/banner` to open the config window. It can also be opened from the **Banner** tab on the right side of the Dungeon Finder (which closes the finder; Banner closes with it if the finder is closed first), sits alongside the character, spellbook and talent windows, and Esc closes it.
 2. Pick an **instance**, the **specs** you need, and your target **channels**.
 3. Fill in the optional fields: instance text, minimum GearScore, reserves, extra note.
-4. Hit **Start** — or **Send once** for a single round.
+4. Hit **Start**.
 
 > [!TIP]
 > Join the LFM channel first (`/join LookingForGroup`) so it appears in the channel picker.
@@ -89,7 +89,6 @@ A few things to know about the output:
 | `/banner` (or `show`, `config`) | Toggle the config window |
 | `/banner start` / `stop` | Start / stop broadcasting |
 | `/banner toggle` | Switch between started and stopped |
-| `/banner now` | Send one round immediately, without touching the schedule |
 | `/banner preview` | Print the current message(s) to your chat |
 | `/banner skin` | Toggle the ElvUI skin (apply with `/reload`) |
 
@@ -120,3 +119,7 @@ Banner/
 ├── ChannelGrid.lua   Channels side panel
 └── Skin.lua          Optional ElvUI skin
 ```
+
+## Inbox
+
+The **Inbox** button opens a side panel listing whispers received while broadcasting. Left-click a row to whisper, right-click for Whisper / Invite / Dismiss. Invited, dismissed and ever-grouped players (including anyone kicked) are not shown again, and whispers left unanswered for 5 minutes expire the same way, until you start or stop broadcasting.

@@ -141,6 +141,7 @@ function B:ToggleSpecPanel()
         return
     end
     if self.chanPanel then self.chanPanel:Hide() end
+    if self.inboxPanel then self.inboxPanel:Hide() end
     self:DockPanel(p)
     self:RefreshSpecPanel()
     p:Show()

@@ -10,4 +10,5 @@ Core.lua
 UI.lua
 SpecGrid.lua
 ChannelGrid.lua
+Inbox.lua
 Skin.lua

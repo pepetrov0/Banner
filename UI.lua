@@ -182,7 +182,7 @@ end
 -- Horizontal room the main window (plus any open side panel) takes in the panel layout
 function B:PanelWidth()
     local width = self.frame:GetWidth() + 34
-    for _, p in ipairs({ self.specPanel, self.chanPanel }) do
+    for _, p in ipairs({ self.specPanel, self.chanPanel, self.inboxPanel }) do
         if p:IsShown() then width = width + p:GetWidth() + (self.skinned and 2 or 10) end
     end
     return width
@@ -287,8 +287,6 @@ function B:CreateUI()
 
     -- Result ------------------------------------------------------------------
     MakeLabel(body, "Message", 22, -274 - r(23))
-    self.onceBtn = MakeButton(233 + w, -268 - r(23), 90, 22, function() B:Broadcast(true) end)
-    self.onceBtn:SetText("Send once")
 
     local pv = CreateFrame("Frame", nil, body)
     pv:SetPoint("TOPLEFT", body, "TOPLEFT", 20, -292 - r(23))
@@ -311,9 +309,13 @@ function B:CreateUI()
 
     -- Bottom bar: status in the long strip, Start/Stop in the button slot -----
     self.status = MakeLabel(body, "", 22, -404 - low, "GameFontHighlightSmall")
+    self.status:SetWidth(150 + w) -- leave room for the Inbox button
+    self.status:SetHeight(12)
+    self.status:SetJustifyH("LEFT")
     self.startBtn = MakeButton(253 + w, -398 - low, 78, 22, function()
         if B.running then B:Stop() else B:Start() end
     end)
+    self.inboxBtn = MakeButton(177 + w, -398 - low, 72, 22, function() B:ToggleInboxPanel() end)
 
     f:SetScript("OnShow", function()
         PlaySound("igCharacterInfoOpen")
@@ -327,9 +329,10 @@ function B:CreateUI()
 
     if self.CreateSpecPanel then self:CreateSpecPanel() end
     if self.CreateChannelPanel then self:CreateChannelPanel() end
+    if self.CreateInboxPanel then self:CreateInboxPanel() end
     if self.SkinUI then self:SkinUI() end
 
-    for _, p in ipairs({ self.specPanel, self.chanPanel }) do
+    for _, p in ipairs({ self.specPanel, self.chanPanel, self.inboxPanel }) do
         p:HookScript("OnShow", function() B:UpdatePanelWidth() end)
         p:HookScript("OnHide", function() B:UpdatePanelWidth() end)
     end
@@ -360,6 +363,7 @@ function B:UpdateTexts()
     self.preview:SetText(table.concat(lines, "\n"))
 
     if self.RefreshSpecPanel then self:RefreshSpecPanel() end
+    if self.RefreshInbox then self:RefreshInbox() end
     if self.chanPanel and self.chanPanel:IsShown() then self:RefreshChannelPanel() end
 end
 
@@ -428,6 +432,9 @@ tab:SetScript("OnClick", function()
     if B.frame and B.frame:IsShown() then return HideUIPanel(B.frame) end
     B:CreateUI()
     HideUIPanel(GroupGazetteFrame)
+    B.switching = true -- closing the finder must not close Banner
+    HideUIPanel(LFDParentFrame)
+    B.switching = nil
     ShowUIPanel(B.frame)
     tab:SetChecked(B.frame:IsShown())
 end)
@@ -454,5 +461,5 @@ LFDParentFrame:HookScript("OnShow", function(self)
 end)
 
 LFDParentFrame:HookScript("OnHide", function()
-    if B.frame then HideUIPanel(B.frame) end
+    if B.frame and not B.switching then HideUIPanel(B.frame) end
 end)

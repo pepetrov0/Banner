@@ -224,19 +224,16 @@ end
 ------------------------------------------------------------------------
 -- Broadcasting
 ------------------------------------------------------------------------
--- manual = true: send one round now without touching the schedule
-function B:Broadcast(manual)
+function B:Broadcast()
     local now = GetTime()
 
-    if not manual then
-        self.nextSend = now + math.max(MIN_INTERVAL, tonumber(self.db.interval) or 60)
-        if #self.queue > 0 then return end -- previous round still sending
-    end
+    self.nextSend = now + math.max(MIN_INTERVAL, tonumber(self.db.interval) or 60)
+    if #self.queue > 0 then return end -- previous round still sending
 
     local targets = self:GetTargets()
     if #targets == 0 then
         self:Print("None of your selected channels are available (try /join LookingForGroup).")
-        if not manual then self:Stop() end
+        self:Stop()
         return
     end
 
@@ -256,6 +253,7 @@ function B:Start()
     end
     self.running  = true
     self.nextSend = GetTime()
+    self:InboxReset(true)
     self:Print(format("Broadcasting every %d seconds. Use /banner stop to stop.", self.db.interval))
     self:RefreshAll()
 end
@@ -264,6 +262,7 @@ function B:Stop()
     if not self.running then return end
     self.running = false
     wipe(self.queue)
+    self:InboxReset()
     self:Print("Broadcasting stopped.")
     self:RefreshAll()
 end
@@ -331,14 +330,12 @@ SlashCmdList["BANNER"] = function(msg)
         B:Stop()
     elseif msg == "toggle" then
         if B.running then B:Stop() else B:Start() end
-    elseif msg == "now" then
-        B:Broadcast(true)
     elseif msg == "skin" then
         B.db.skin = not B.db.skin
         B:Print("ElvUI skin " .. (B.db.skin and "enabled" or "disabled") .. ". Type /reload to apply.")
     elseif msg == "preview" then
         for _, line in ipairs(B:BuildMessage()) do B:Print(line) end
     else
-        B:Print("Commands: /banner (window), start, stop, toggle, now (send once), preview, skin")
+        B:Print("Commands: /banner (window), start, stop, toggle, preview, skin")
     end
 end

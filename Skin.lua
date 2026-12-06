@@ -45,7 +45,7 @@ function B:SkinUI()
         Skin("HandleCloseButton", w.close)
     end
 
-    for _, btn in ipairs({ self.startBtn, self.onceBtn, self.specBtn, self.chanBtn }) do
+    for _, btn in ipairs({ self.startBtn, self.specBtn, self.chanBtn, self.inboxBtn }) do
         Skin("HandleButton", btn)
     end
     for _, box in ipairs({ self.textBox, self.gsBox, self.resBox, self.noteBox }) do
