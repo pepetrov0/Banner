@@ -11,13 +11,17 @@ local offset = 0 -- first visible entry (mouse wheel scrolls)
 B.inbox   = {}   -- { {name=, text=}, ... } newest first
 B.ignored = {}   -- [name] = true: dismissed, invited, or ever in the group. Only kept while broadcasting.
 
-function B:RemoveInbox(name)
-    for i, e in ipairs(self.inbox) do
+local function Drop(name)
+    for i, e in ipairs(B.inbox) do
         if e.name == name then
-            table.remove(self.inbox, i)
-            break
+            table.remove(B.inbox, i)
+            return true
         end
     end
+end
+
+function B:RemoveInbox(name)
+    Drop(name)
     self:RefreshInbox()
 end
 
@@ -29,15 +33,17 @@ end
 
 -- Everyone currently grouped is ignored from now on, even after they leave or are kicked
 local function TrackRoster()
+    local changed
+    local function Ignore(name)
+        if name then
+            B.ignored[name] = true
+            if Drop(name) then changed = true end
+        end
+    end
     B.ignored[UnitName("player")] = true
-    for i = 1, GetNumRaidMembers() do
-        local name = GetRaidRosterInfo(i)
-        if name then B.ignored[name] = true; B:RemoveInbox(name) end
-    end
-    for i = 1, GetNumPartyMembers() do
-        local name = UnitName("party" .. i)
-        if name then B.ignored[name] = true; B:RemoveInbox(name) end
-    end
+    for i = 1, GetNumRaidMembers() do Ignore((GetRaidRosterInfo(i))) end
+    for i = 1, GetNumPartyMembers() do Ignore(UnitName("party" .. i)) end
+    if changed then B:RefreshInbox() end -- once, not per member
 end
 
 -- Called from Start (clearList) and Stop. The messages stay readable after Stop.
@@ -49,13 +55,20 @@ function B:InboxReset(clearList)
 end
 
 function B:AddWhisper(sender, text, class)
-    local msgs = {}
+    local entry
     for i, e in ipairs(self.inbox) do -- one row per player: moved to the top, earlier messages kept for the tooltip
-        if e.name == sender then msgs = e.msgs class = class or e.class table.remove(self.inbox, i) break end
+        if e.name == sender then entry = table.remove(self.inbox, i) break end
     end
+    if entry then
+        entry.class = class or entry.class
+    else
+        entry = { name = sender, msgs = {}, class = class }
+    end
+    local msgs = entry.msgs
     msgs[#msgs + 1] = text
     if #msgs > MAX_MSGS then table.remove(msgs, 1) end
-    table.insert(self.inbox, 1, { name = sender, text = text, msgs = msgs, class = class, time = GetTime() })
+    entry.text, entry.time = text, GetTime()
+    table.insert(self.inbox, 1, entry)
     if #self.inbox > MAX_ENTRIES then table.remove(self.inbox) end
     self:RefreshInbox()
 end
