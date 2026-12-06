@@ -8,7 +8,9 @@ local function Log(msg) DEFAULT_CHAT_FRAME:AddMessage(TAG .. " " .. msg) end
 local function LogLoad(hint) Log("v" .. ADDON_VERSION .. " loaded." .. (hint and (" " .. hint) or "")) end
 local MAX_LEN     = 250   -- chat limit is 255 bytes; keep a little headroom
 local QUEUE_DELAY = 1.5   -- seconds between individual messages (avoids server throttling)
-local MIN_INTERVAL = 10
+local START_INTERVAL = 30  -- seconds between rounds when broadcasting starts
+local STEP_INTERVAL  = 10  -- added each time the server throttles us
+local MAX_INTERVAL   = 300
 
 B.running   = false
 B.nextSend  = 0
@@ -31,7 +33,6 @@ local DEFAULTS = {
     minGS       = 0,
     reserves    = "",
     note        = "",
-    interval    = 60,
 }
 
 local function CopyDefaults(src, dst)
@@ -227,7 +228,7 @@ end
 function B:Broadcast()
     local now = GetTime()
 
-    self.nextSend = now + math.max(MIN_INTERVAL, tonumber(self.db.interval) or 60)
+    self.nextSend = now + self.interval
     if #self.queue > 0 then return end -- previous round still sending
 
     local targets = self:GetTargets()
@@ -253,8 +254,9 @@ function B:Start()
     end
     self.running  = true
     self.nextSend = GetTime()
+    self.interval = START_INTERVAL
     self:InboxReset(true)
-    self:Print(format("Broadcasting every %d seconds. Use /banner stop to stop.", self.db.interval))
+    self:Print(format("Broadcasting, starting at one round every %d seconds (slows down if the server throttles). Use /banner stop to stop.", self.interval))
     self:RefreshAll()
 end
 
@@ -276,6 +278,8 @@ end
 ------------------------------------------------------------------------
 local driver = CreateFrame("Frame")
 driver:RegisterEvent("ADDON_LOADED")
+driver:RegisterEvent("CHAT_MSG_SYSTEM")
+driver:RegisterEvent("UI_ERROR_MESSAGE")
 
 driver:SetScript("OnEvent", function(self, event, arg1)
     if event == "ADDON_LOADED" and arg1 == "Banner" then
@@ -284,6 +288,14 @@ driver:SetScript("OnEvent", function(self, event, arg1)
         B.db = BannerDB
         B:NormalizeInstances()
         LogLoad("Type /banner to configure.")
+    elseif B.running and ERR_CHAT_THROTTLED and arg1 == ERR_CHAT_THROTTLED then
+        -- shortcut: one raise per 10s so the errors of a single round count once; no easing back down
+        if GetTime() - (B.lastRaise or 0) < 10 then return end
+        B.lastRaise = GetTime()
+        B.interval = math.min(MAX_INTERVAL, B.interval + STEP_INTERVAL)
+        B.nextSend = GetTime() + B.interval
+        wipe(B.queue)
+        B:Print(format("Server throttled chat, now posting every %d seconds.", B.interval))
     end
 end)
 

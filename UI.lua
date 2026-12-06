@@ -269,29 +269,13 @@ function B:CreateUI()
     MakeLabel(body, "Channels", 22, -207 - r(16))
     self.chanBtn = MakeButton(91, -202 - r(16), 232 + w, 22, function() B:ToggleChannelPanel() end)
 
-    local sName = "BannerIntervalSlider"
-    local s = CreateFrame("Slider", sName, body, "OptionsSliderTemplate")
-    s:SetPoint("TOPLEFT", body, "TOPLEFT", 26, -238 - r(19))
-    s:SetWidth(292 + w)
-    s:SetMinMaxValues(10, 300)
-    s:SetValueStep(10)
-    _G[sName .. "Low"]:SetText("10s")
-    _G[sName .. "High"]:SetText("300s")
-    s:SetScript("OnValueChanged", function(self, value)
-        value = floor((value or 60) / 10 + 0.5) * 10
-        _G[sName .. "Text"]:SetText("Post every " .. value .. " seconds")
-        if B.refreshing then return end
-        db.interval = value
-    end)
-    self.slider = s
-
     -- Result ------------------------------------------------------------------
-    MakeLabel(body, "Message", 22, -274 - r(23))
+    MakeLabel(body, "Message", 22, -238 - r(19))
 
     local pv = CreateFrame("Frame", nil, body)
-    pv:SetPoint("TOPLEFT", body, "TOPLEFT", 20, -292 - r(23))
+    pv:SetPoint("TOPLEFT", body, "TOPLEFT", 20, -256 - r(19))
     pv:SetWidth(303 + w)
-    pv:SetHeight(100 + r(5))
+    pv:SetHeight(136 + r(9))
     pv:SetBackdrop({
         bgFile   = "Interface\\Tooltips\\UI-Tooltip-Background",
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -376,8 +360,6 @@ function B:RefreshUI()
     self.resBox:SetText(db.reserves or "")
     self.noteBox:SetText(db.note or "")
     self.textBox:SetText(db.instanceText or "")
-    self.slider:SetValue(db.interval or 60)
-    _G["BannerIntervalSliderText"]:SetText("Post every " .. (db.interval or 60) .. " seconds")
     self.refreshing = false
 
     self:UpdateTexts()

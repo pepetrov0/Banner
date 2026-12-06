@@ -54,7 +54,6 @@ function B:SkinUI()
     for _, dd in ipairs({ self.ddInst }) do
         Skin("HandleDropDownBox", dd, 150)
     end
-    Skin("HandleSliderFrame", self.slider)
     Template(self.previewFrame, "Transparent")
 
     local panel = self.specPanel

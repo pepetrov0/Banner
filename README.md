@@ -57,7 +57,6 @@ Banner is a recruitment ("LFM") broadcasting addon for **World of Warcraft: Wrat
 | **Min GS** | Adds a `GS 5500+` section to the message. |
 | **Reserves** | Comma-separated names — a long list wraps onto the next message line. |
 | **Note** | Free-form text appended at the end. |
-| **Interval** | Slider, 10–300 seconds between rounds (default 60). |
 | **Preview** | Live preview of the exact message(s). |
 
 ### What gets posted
@@ -96,12 +95,12 @@ A few things to know about the output:
 
 - One **round** posts the same message to every selected target.
 - Individual chat messages are queued and sent **1.5 seconds apart** so the server doesn't throttle them.
-- Rounds repeat on your chosen interval — never faster than every 10 seconds.
+- Rounds start every 30 seconds. Each time the server throttles chat, the interval grows by 10 seconds (up to 300) until it stops.
 - If none of the selected channels are joined, you get a hint (`/join LookingForGroup`) and broadcasting stops.
 
 ## ElvUI skin
 
-When ElvUI is loaded, the window and panels are skinned automatically — transparent template, matched buttons, checkboxes and sliders. If you'd rather keep the default Blizzard look, type `/banner skin` then `/reload`. Every skin call is guarded, so a differing ElvUI build can never break the addon.
+When ElvUI is loaded, the window and panels are skinned automatically — transparent template, matched buttons, checkboxes and edit boxes. If you'd rather keep the default Blizzard look, type `/banner skin` then `/reload`. Every skin call is guarded, so a differing ElvUI build can never break the addon.
 
 ## Settings
 
