@@ -201,11 +201,11 @@ function B:CreateSpecPanel()
     hint:SetPoint("TOPLEFT", body, "TOPLEFT", 22, -375 - self.extraH)
     hint:SetWidth(p:GetWidth() - 60) -- wraps instead of running past the window
     hint:SetJustifyH("LEFT")
-    hint:SetText("Counts show your current group; spec counts need an inspect (stand close).")
+    hint:SetText("Class counts show your current group.")
 end
 
 -- Sync every checkbox with the saved selection, and the group counts
-local classN, specN = {}, {}
+local classN = {}
 local function SetCount(cb, label, n)
     if cb.shown == n then return end -- unchanged: skip the string build
     cb.shown = n
@@ -215,13 +215,11 @@ end
 function B:RefreshSpecPanel()
     if not self.specPanel then return end
     local db = self.db
-    wipe(classN) wipe(specN)
+    wipe(classN)
     for _, u in ipairs(Roster()) do
         local _, token = UnitClass(u)
         if token then
             classN[token] = (classN[token] or 0) + 1
-            local key = self.specSeen[UnitGUID(u)]
-            if key then specN[key] = (specN[key] or 0) + 1 end
         end
     end
     for _, class in ipairs(self.CLASSES) do
@@ -230,7 +228,6 @@ function B:RefreshSpecPanel()
             local on = db.specs[s.key] and true or false
             local cb = self.specChecks[s.key]
             cb:SetChecked(on and 1 or nil)
-            SetCount(cb, s.tag, specN[s.key])
             if not on then all = false end
         end
         local ccb = self.classChecks[class.token]
