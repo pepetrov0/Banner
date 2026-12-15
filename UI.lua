@@ -119,12 +119,13 @@ B.windows = {}
 
 -- The frame covers only the visible window; the 384x512 art overhangs it, so
 -- the ElvUI skin can template the frame itself. Widgets go on f.body.
-function B:MakeWindow(name, parent, titleText, icon, bottom)
+function B:MakeWindow(name, parent, titleText, icon, bottom, wider)
+    wider = wider or 0
     local f = CreateFrame("Frame", name, parent)
     self.roomy = self:GetSkinModule() ~= nil
     self.extraW = self.roomy and ROOMY_W or 0
     self.extraH = self.roomy and ROOMY_H or 0
-    local width, height = WIN_W + self.extraW, WIN_H + self.extraH
+    local width, height = WIN_W + self.extraW + wider, WIN_H + self.extraH
     f:SetWidth(width)
     f:SetHeight(height)
     f:EnableMouse(true)
@@ -138,9 +139,9 @@ function B:MakeWindow(name, parent, titleText, icon, bottom)
     f.art = {}
     for _, a in ipairs({
         { DOC .. "UI-Character-General-TopLeft",  -10,   12, 256 },
-        { DOC .. "UI-Character-General-TopRight", 246,   12, 128 },
+        { DOC .. "UI-Character-General-TopRight", 246 + wider,   12, 128 },
         { DOC .. bottom .. "Left",                -10, -244, 256 },
-        { DOC .. bottom .. "Right",               246, -244, 128 },
+        { DOC .. bottom .. "Right",               246 + wider, -244, 128 },
     }) do
         local t = f:CreateTexture(nil, "BORDER")
         t:SetTexture(a[1])
@@ -149,13 +150,24 @@ function B:MakeWindow(name, parent, titleText, icon, bottom)
         t:SetPoint("TOPLEFT", f, "TOPLEFT", a[2], a[3])
         f.art[#f.art + 1] = t
     end
+    if wider > 0 then -- fill the gap with a plain strip of the left art (stretching it would squash the portrait)
+        for _, a in ipairs({ { "UI-Character-General-TopLeft", 12 }, { bottom .. "Left", -244 } }) do
+            local t = f:CreateTexture(nil, "BORDER")
+            t:SetTexture(DOC .. a[1])
+            t:SetTexCoord(0.78, 0.94, 0, 1)
+            t:SetWidth(wider)
+            t:SetHeight(256)
+            t:SetPoint("TOPLEFT", f, "TOPLEFT", 246, a[2])
+            f.art[#f.art + 1] = t
+        end
+    end
 
     f.title = f:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    f.title:SetPoint("CENTER", f, "TOPLEFT", 186, -12)
+    f.title:SetPoint("CENTER", f, "TOPLEFT", 186 + wider / 2, -12)
     f.title:SetText(titleText)
 
     f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-    f.close:SetPoint("CENTER", f, "TOPLEFT", 328, -12)
+    f.close:SetPoint("CENTER", f, "TOPLEFT", 328 + wider, -12)
 
     f.body = CreateFrame("Frame", nil, f)
     f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
