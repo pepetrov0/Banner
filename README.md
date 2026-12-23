@@ -122,3 +122,7 @@ Banner/
 ## Inbox
 
 The **Inbox** button opens a side panel listing whispers received while broadcasting. Left-click a row to whisper, right-click for Whisper / Invite / Dismiss. Invited, dismissed and ever-grouped players (including anyone kicked) are not shown again, and whispers left unanswered for 5 minutes expire the same way, until you start or stop broadcasting.
+
+## License
+
+[MIT](LICENSE)
